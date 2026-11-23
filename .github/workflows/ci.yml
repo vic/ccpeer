@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Nix build
+        run: nix build --print-build-logs
+
+      - name: Go vet and format check
+        run: |
+          test -z "$(nix develop --command gofmt -l .)"
+          nix develop --command go vet ./...
+
+      - name: Go tests
+        run: nix develop --command go test -count=1 -race ./...
